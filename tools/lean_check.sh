@@ -1,14 +1,14 @@
 #!/bin/sh
-# Usage: lean_check.sh [project_dir]   (default: ../doc_VkCompute/proofs, a sibling repository; the Mathlib project is proofs_real)
+# Usage: lean_check.sh [project_dir]   (default: ../doc-vulkan-compute-engine/proofs, a sibling repository; the Mathlib project is proofs_real)
 # Builds the Lean project and fails on: a build error, any `sorry`, or any axiom outside the
 # allowed set. Every source file is elaborated again (lake env lean) so that `#print axioms`
 # is read from fresh output even when `lake build` is fully cached; zero axiom lines is a failure.
 # Exit 77 (ctest SKIPPED) when `lake` is not installed. Models only: see docs/07.
 set -u
 here=$(cd "$(dirname "$0")/.." && pwd)
-proj=${1:-$here/../doc_VkCompute/proofs}
+proj=${1:-$here/../doc-vulkan-compute-engine/proofs}
 command -v lake >/dev/null 2>&1 || { echo "SKIP: lake not found"; exit 77; }
-[ -d "$proj" ] || { echo "FAIL: Lean project not found at $proj (doc_VkCompute missing? pass its proofs path)"; exit 2; }
+[ -d "$proj" ] || { echo "FAIL: Lean project not found at $proj (doc-vulkan-compute-engine missing? pass its proofs path)"; exit 2; }
 cd "$proj" || exit 2
 out=$(mktemp) || exit 2
 trap 'rm -f "$out"' EXIT
