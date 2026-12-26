@@ -1,28 +1,28 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# test-vulkan-compute-engine: tests, examples-checks, tools (vkc_info, vkc_bench, probes) of the vk_compute engine.
-# The engine lives in a SIBLING repository (src-vulkan-compute-engine); the documentation (manual, Lean proofs) in
-# another sibling (doc-vulkan-compute-engine). Nothing is nested; override the paths with the cache variables below.
+# test_VkCompute: tests, examples-checks, tools (vkc_info, vkc_bench, probes) of the vk_compute engine.
+# The engine lives in a SIBLING repository (src_VkCompute); the documentation (manual, Lean proofs) in
+# another sibling (doc_VkCompute). Nothing is nested; override the paths with the cache variables below.
 #
-#   cmake -S test-vulkan-compute-engine -B build && cmake --build build && ctest --test-dir build
+#   cmake -S test_VkCompute -B build && cmake --build build && ctest --test-dir build
 cmake_minimum_required(VERSION 3.22)
 project(vk_compute_tests VERSION 1.0.0 LANGUAGES C CXX)
 
-set(VKC_SRC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../src-vulkan-compute-engine" CACHE PATH
-    "Path of the vk_compute engine repository (src-vulkan-compute-engine)")
-set(VKC_DOC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../doc-vulkan-compute-engine" CACHE PATH
-    "Path of the vk_compute documentation repository (doc-vulkan-compute-engine): test catalogue and Lean proofs")
+set(VKC_SRC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../src_VkCompute" CACHE PATH
+    "Path of the vk_compute engine repository (src_VkCompute)")
+set(VKC_DOC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../doc_VkCompute" CACHE PATH
+    "Path of the vk_compute documentation repository (doc_VkCompute): test catalogue and Lean proofs")
 
 get_filename_component(VKC_SRC_DIR "${VKC_SRC_DIR}" ABSOLUTE BASE_DIR "${CMAKE_BINARY_DIR}")
 get_filename_component(VKC_DOC_DIR "${VKC_DOC_DIR}" ABSOLUTE BASE_DIR "${CMAKE_BINARY_DIR}")
 if(NOT EXISTS "${VKC_SRC_DIR}/CMakeLists.txt" OR NOT EXISTS "${VKC_SRC_DIR}/include/vkc")
   message(FATAL_ERROR
-    "test-vulkan-compute-engine: the engine (src-vulkan-compute-engine) was not found at '${VKC_SRC_DIR}'.\n"
-    "Clone/place src-vulkan-compute-engine next to test-vulkan-compute-engine, or pass -DVKC_SRC_DIR=/path/to/src-vulkan-compute-engine.")
+    "test_VkCompute: the engine (src_VkCompute) was not found at '${VKC_SRC_DIR}'.\n"
+    "Clone/place src_VkCompute next to test_VkCompute, or pass -DVKC_SRC_DIR=/path/to/src_VkCompute.")
 endif()
 if(NOT EXISTS "${VKC_DOC_DIR}/manual/chapters")
-  message(WARNING "test-vulkan-compute-engine: doc-vulkan-compute-engine not found at '${VKC_DOC_DIR}'. "
+  message(WARNING "test_VkCompute: doc_VkCompute not found at '${VKC_DOC_DIR}'. "
                   "The meta tests vkc_catalog_check and vkc_lean_proofs will FAIL with a message. "
-                  "Pass -DVKC_DOC_DIR=/path/to/doc-vulkan-compute-engine.")
+                  "Pass -DVKC_DOC_DIR=/path/to/doc_VkCompute.")
 endif()
 
 set(CMAKE_CXX_STANDARD 20)
@@ -83,8 +83,8 @@ if(VKC_BUILD_TESTS)
   set_target_properties(vkc_c_api_test PROPERTIES C_STANDARD 11 LINKER_LANGUAGE CXX)
   list(APPEND VKC_TEST_TARGETS vkc_c_api_test)
   add_test(NAME vkc_c_api_test COMMAND vkc_c_api_test)
-  # Meta tests: every ctest test must have an entry in the manual's catalogue (doc-vulkan-compute-engine); the Lean
-  # proofs (doc-vulkan-compute-engine/proofs) must build without sorry.
+  # Meta tests: every ctest test must have an entry in the manual's catalogue (doc_VkCompute); the Lean
+  # proofs (doc_VkCompute/proofs) must build without sorry.
   find_package(Python3 COMPONENTS Interpreter)
   if(Python3_Interpreter_FOUND)
     add_test(NAME vkc_catalog_check COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_test_catalog.py
@@ -96,7 +96,7 @@ if(VKC_BUILD_TESTS)
   foreach(t IN LISTS VKC_TEST_TARGETS)
     list(APPEND VKC_TEST_CMDS COMMAND ${t})
   endforeach()
-  # Exit code 77 means SKIPPED (no usable GPU); the tests that print SKIPPED return 0 today, see doc-vulkan-compute-engine/baseline/ctest_E5.txt.
+  # Exit code 77 means SKIPPED (no usable GPU); the tests that print SKIPPED return 0 today, see doc_VkCompute/baseline/ctest_E5.txt.
   set_tests_properties(${VKC_TEST_TARGETS} PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900)
   add_custom_target(check ${VKC_TEST_CMDS} DEPENDS ${VKC_TEST_TARGETS} COMMENT "Running tests")
 endif()

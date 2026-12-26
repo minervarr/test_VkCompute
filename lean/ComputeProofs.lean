@@ -1,6 +1,6 @@
 /-
   ComputeProofs -- a Lean 4 model of the arithmetic of vulkan_compute_engine's L2 blocks that the
-  existing VkcProofs (doc-vulkan-compute-engine/proofs) do not cover:
+  existing VkcProofs (doc_VkCompute/proofs) do not cover:
     * the monoids behind Scan/Reduce: `SumU32` (addition modulo 2^32) and `AffineF64` (composition of 2x2
       affine maps) -- a parallel scan is correct only if the operation is associative;
     * the Histogram bin index `(v >> shift) & (bins - 1)`;
