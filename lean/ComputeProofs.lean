@@ -160,8 +160,55 @@ theorem blocks_tight (a hop : Nat) (h : 0 < hop) : ((a + hop - 1) / hop) * hop <
   rw [Nat.mul_comm] at h1
   omega
 
+
+/-! ## Octant symmetry of the single-precision twiddle table (src/twiddle.hh)
+
+  The table has entries m = 0 .. n/2 - 1 for the angle 2 pi m / n. With n = 8 o, q = n/4 = 2 o:
+    m <= o            : evaluated directly (index m);
+    o < m < q         : angle pi/2 - a, whose index is q - m, with cos <-> sin swapped;
+    m = q             : evaluated directly (the rounded angle is not exactly pi/2);
+    q < m < n/2       : angle pi - a, whose index is r = 2q - m in (0, q), then as above.
+  What is PROVED here is the integer structure: every table index that is read is at most o, so only
+  the first octant (o + 1 angles, plus m = q) ever needs cos and sin; and the reflections add up to
+  exactly a quarter and a half turn. What is NOT proved: the identities cos(pi/2 - a) = sin a and
+  cos(pi - a) = -cos a on reals (no Mathlib), nor that the float rounding of the two long double
+  evaluations agrees -- tests/twiddle_test.cc checks the latter on every entry of every n = 2^4 .. 2^24
+  and finds no difference (single precision only; double differs in about 0.1 % of the entries).
+-/
+
+/-- The first-octant index read for the entry m (None for the directly evaluated m = q). -/
+def octIdx (o m : Nat) : Option Nat :=
+  if m = 2 * o then none
+  else if m < 2 * o then (if m ≤ o then some m else some (2 * o - m))
+  else (let r := 4 * o - m; if r ≤ o then some r else some (2 * o - r))
+
+theorem octIdx_le (o m : Nat) (h : m < 4 * o) : ∀ k, octIdx o m = some k → k ≤ o := by
+  intro k hk
+  unfold octIdx at hk
+  split at hk
+  · simp at hk
+  · split at hk
+    · split at hk <;> simp at hk <;> omega
+    · simp only at hk
+      split at hk <;> simp at hk <;> omega
+
+/-- Reflection about pi/2: the angle indices m and q - m add up to a quarter turn. -/
+theorem quarter_sum (o m : Nat) (h1 : o < m) (h2 : m < 2 * o) : m + (2 * o - m) = 2 * o := by omega
+
+/-- Reflection about pi: m and 4o - m add up to a half turn, and the partner is in the first quadrant. -/
+theorem half_sum (o m : Nat) (h1 : 2 * o < m) (h2 : m < 4 * o) : m + (4 * o - m) = 4 * o ∧ 4 * o - m < 2 * o := by omega
+
+/-- Cost: the entries that need a direct evaluation are exactly m = 0 .. o and m = 2o, i.e. o + 2 of 4o. -/
+theorem direct_entries (o m : Nat) (h : m < 4 * o) :
+    (octIdx o m = none ∨ ∃ k, octIdx o m = some k ∧ k ≤ o) := by
+  cases hk : octIdx o m with
+  | none => exact Or.inl rfl
+  | some k => exact Or.inr ⟨k, rfl, octIdx_le o m h k hk⟩
+
 end ComputeProofs
 
 #print axioms ComputeProofs.compose_assoc
 #print axioms ComputeProofs.fftSize_minimal
 #print axioms ComputeProofs.fftSize_limit_exact
+#print axioms ComputeProofs.octIdx_le
+#print axioms ComputeProofs.direct_entries
