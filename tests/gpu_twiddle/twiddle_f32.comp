@@ -1,0 +1,28 @@
+#version 450
+// SPDX-License-Identifier: AGPL-3.0-only
+// Rejected experiment (not a ctest): the f32 twiddle table on the GPU with exact octant reduction. 25-80x faster with the download,
+// but only 1-12 percent of the entries equal the CPU table (max 577 ulp on the Intel UHD, 44 on the RTX 3050 for |value| > 0.1),
+// so it would change the FFT output; the CPU octant formula (src/twiddle.hh, identical entries) is what the engine uses.
+layout(local_size_x = 256) in;
+layout(std430, binding = 0) writeonly buffer Out { vec2 v[]; } o;
+layout(push_constant) uniform P { uint n; uint count; } pc;
+void main() {
+    uint m = gl_GlobalInvocationID.x; if (m >= pc.count) return;
+    // exact octant reduction of the angle 2*pi*m/n in turns (integers), then sin/cos of a small float angle
+    uint num = m * 8u, den = pc.n;                       // turns*8 = 8m/n  -> octant = num / den
+    uint oct = num / den; uint rem = num - oct * den;    // fraction of the octant: rem/den
+    float a = float(rem) / float(den) * 0.78539816339744830962;   // angle within the octant, in [0, pi/4)
+    float c = cos(a), s = sin(a);
+    float x, y;                                           // cos and sin of oct*pi/4 + a, then negate sin for exp(-i...)
+    switch (oct & 7u) {
+      case 0u: x = c; y = s; break;
+      case 1u: x = 0.70710678118654752440 * (c - s); y = 0.70710678118654752440 * (c + s); break;
+      case 2u: x = -s; y = c; break;
+      case 3u: x = -0.70710678118654752440 * (c + s); y = 0.70710678118654752440 * (c - s); break;
+      case 4u: x = -c; y = -s; break;
+      case 5u: x = -0.70710678118654752440 * (c - s); y = -0.70710678118654752440 * (c + s); break;
+      case 6u: x = s; y = -c; break;
+      default: x = 0.70710678118654752440 * (c + s); y = -0.70710678118654752440 * (c - s); break;
+    }
+    o.v[m] = vec2(x, -y);
+}
